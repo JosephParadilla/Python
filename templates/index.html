@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Student Management v1.0</title>
+  <style>
+    /* (Your existing styles) */
+    body { font-family: Arial, sans-serif; background:#f5f7fa; margin:0; padding:0; }
+    header { background:#1565c0; color:white; text-align:center; padding:12px; font-weight:bold; font-size:20px; }
+    main { display:flex; flex-wrap:wrap; gap:20px; padding:20px; justify-content:center; }
+    .card { background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.1); padding:20px 25px; width:350px; flex-shrink:0; }
+    .card legend { font-weight:bold; color:#1565c0; font-size:16px; margin-bottom:10px; display:block; border-bottom:2px solid #1565c0; padding-bottom:5px; }
+    .profile-section { text-align:center; margin-bottom:15px; }
+    .profile-pic { position:relative; display:inline-block; }
+    .profile-pic img { width:130px; height:130px; border-radius:50%; object-fit:cover; border:3px solid #1565c0; background:#f0f0f0; }
+    .camera-icon { position:absolute; bottom:-10px; left:50%; transform:translateX(-50%); background:#1565c0; color:#fff; border-radius:50%; padding:10px; cursor:pointer; font-size:18px; transition:background .3s; border:2px solid #fff; }
+    .camera-icon:hover{background:#0d47a1}
+    #photo{display:none}
+    label{font-weight:bold; display:block; margin-top:8px; font-size:13px;}
+    input, select{ width:100%; padding:8px; margin-top:4px; border:1px solid #ccc; border-radius:5px; font-size:14px; box-sizing:border-box; }
+    .row{ display:flex; gap:15px; align-items:flex-end; margin-top:10px; }
+    .row>div{ flex:1; }
+    .buttons{ display:flex; gap:10px; margin-top:15px; }
+    button{ flex:1; padding:10px; border:none; border-radius:6px; color:white; font-weight:bold; cursor:pointer; transition:background .2s; }
+    .save-btn{ background:#1565c0 } .save-btn:hover{ background:#003c8f }
+    .cancel-btn{ background:#757575 } .cancel-btn:hover{ background:#424242 }
+    table{ width:100%; border-collapse:collapse; }
+    th,td{ border:1px solid #e0e0e0; padding:10px; text-align:center; font-size:14px; }
+    th{ background:#1565c0; color:#fff; text-transform:uppercase; }
+    tr:nth-child(even){ background:#f9f9f9; }
+    .table-card { background:#fff; border-radius:10px; box-shadow:0 2px 8px rgba(0,0,0,.1); padding:15px; flex:1; min-width:400px; }
+    .action-btn{ text-decoration:none; margin:0 4px; font-size:18px; }
+    .edit-btn{ color:#1565c0 }
+    .delete-btn{ color:#d32f2f }
+    footer{ text-align:center; margin:10px; color:gray; font-size:13px; }
+    @media(max-width:768px){
+      main{ flex-direction:column; align-items:center }
+      .card,.table-card{ width:90% }
+      .row{ flex-direction:column }
+    }
+    /* focus visual improvement */
+    input:focus, select:focus { border-color:#1565c0; outline:none; box-shadow:0 0 4px rgba(21,101,192,0.35); }
+  </style>
+</head>
+<body>
+  <header>Student Management v1.0</header>
+
+  <main>
+    <!-- FORM: if `student` exists, use update route and prefill values -->
+    {% if student %}
+      <form class="card" method="POST" action="{{ url_for('update_student', id=student['id']) }}">
+    {% else %}
+      <form class="card" method="POST" action="{{ url_for('add_student') }}">
+    {% endif %}
+      <legend>Student Information</legend>
+
+      <div class="profile-section">
+        <div class="profile-pic">
+          <img id="profileImage" src="{{ url_for('static', filename='icon.png') }}" alt="Profile">
+          <label for="photo" class="camera-icon">📷</label>
+        </div>
+        <input type="file" name="photo" id="photo" accept="image/*" onchange="previewImage(event)">
+      </div>
+
+      <label for="idno">IDNO</label>
+      <input id="idno" name="idno" type="text" value="{{ student['idno'] if student else '' }}" required>
+
+      <label for="lastname">LASTNAME</label>
+      <input id="lastname" name="lastname" type="text" value="{{ student['lastname'] if student else '' }}" required>
+
+      <label for="firstname">FIRSTNAME</label>
+      <input id="firstname" name="firstname" type="text" value="{{ student['firstname'] if student else '' }}" required>
+
+      <div class="row">
+        <div>
+          <label for="course">COURSE</label>
+          <select id="course" name="course" required>
+            <option value="BSIT" {% if student and student['course']=='BSIT' %}selected{% endif %}>BSIT</option>
+            <option value="BSCS" {% if student and student['course']=='BSCS' %}selected{% endif %}>BSCS</option>
+            <option value="BSCPE" {% if student and student['course']=='BSCPE' %}selected{% endif %}>BSCPE</option>
+          </select>
+        </div>
+        <div>
+          <label for="level">LEVEL</label>
+          <select id="level" name="level" required>
+            <option value="1" {% if student and student['level']=='1' %}selected{% endif %}>1</option>
+            <option value="2" {% if student and student['level']=='2' %}selected{% endif %}>2</option>
+            <option value="3" {% if student and student['level']=='3' %}selected{% endif %}>3</option>
+            <option value="4" {% if student and student['level']=='4' %}selected{% endif %}>4</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="buttons">
+        <button type="submit" class="save-btn">{{ 'UPDATE' if student else 'SAVE' }}</button>
+        <a href="{{ url_for('index') }}" style="flex:1;"><button type="button" class="cancel-btn">CANCEL</button></a>
+      </div>
+    </form>
+
+    <!-- Table -->
+    <div class="table-card">
+      <table>
+        <thead>
+          <tr>
+            <th>IDNO</th><th>LASTNAME</th><th>FIRSTNAME</th><th>COURSE</th><th>LEVEL</th><th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          <tr>
+            <td>{{ student['idno'] }}</td>
+            <td>{{ student['lastname'] }}</td>
+            <td>{{ student['firstname'] }}</td>
+            <td>{{ student['course'] }}</td>
+            <td>{{ student['level'] }}</td>
+            <td>
+              <a class="action-btn edit-btn" href="{{ url_for('edit_student', id=student['id']) }}">✏️</a>
+              <a class="action-btn delete-btn" href="{{ url_for('delete_student', id=student['id']) }}" onclick="return confirm('Delete this record?');">🗑️</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <footer>© PARADILLA, JOSEPH REY MART M. — Student Management v1.0</footer>
+
+  <script>
+    function previewImage(e){
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => document.getElementById('profileImage').src = reader.result;
+      reader.readAsDataURL(file);
+    }
+  </script>
+</body>
+</html>
